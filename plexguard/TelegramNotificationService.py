@@ -95,7 +95,7 @@ def save_languages_on_db(title, media, languages, id):
 
 def start_kometa(libraries):
     # Define the URL of the endpoint
-    url = "http://192.168.1.10:5009/kometa"
+    url = "http://192.168.2.10:5009/kometa"
 
     # Define the payload with the "libraries" parameter
     payload = {
@@ -302,6 +302,10 @@ class TelegramNotificationService:
 
     async def process_imported(self, data):
         """Controlla se è stata aggiunta la lingua italiana"""
+        if str(data.get("eventType", "")).lower() == "test":
+            logger.info("Test webhook ricevuto: nessuna elaborazione necessaria")
+            return ["Test webhook ricevuto"]
+
         self.normalize_data(data)
         if not data.get("type"):
             logger.info("Sleep 70s")
@@ -320,7 +324,7 @@ class TelegramNotificationService:
             send_telegram_result_list.append(await self.send_telegram(data))
 
         for send_telegram_result in send_telegram_result_list:
-            if "Notifica" in send_telegram_result:
+            if send_telegram_result and "Notifica" in send_telegram_result:
                 # call kometa
                 libraries = 'Serie TV' if data.get('series') else ('Film' if data.get('movie') else None)
                 if libraries:
@@ -333,10 +337,10 @@ class TelegramNotificationService:
         title, media, current_languages, media_id, media_type = self.get_languages(data)
         if not media:
             logger.warning("⚠️ Media non trovato dopo import con id: %s", media_id)
-            return
+            return "Media non trovato"
         if not current_languages:
             logger.warning("⚠️ Current Languages non trovato dopo import con id: %s", media_id)
-            return
+            return "Tracce audio non trovate"
 
         audio_db = _load_audio_db()
         previous_languages = audio_db.get(media_id, [])
